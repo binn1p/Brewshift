@@ -82,22 +82,42 @@ About 12,900 lines of HTML, CSS and JavaScript in `src/` and `public/`.
 
 ---
 
-## 4. Security and validation
+## 4. Data model
 
-| Rule | How it is met |
-|---|---|
-| Server-side validation of every form | Each route checks required fields, types, lengths and allowed values; prices and totals are recomputed on the server from `data/menu.json`. Changing a price in DevTools does not change the stored total. |
-| Per-user data isolation | `requireLogin` / `requireRole` on every private route. A staff member asking for another person's punches or shifts gets **403**; staff cannot plan shifts. |
-| Hashed secrets | bcrypt for passwords and PINs; no plain-text credentials stored. |
-| Sessions | Cookies are `httpOnly`, `sameSite=lax`, and `secure` in production. Logging in as a member and as staff no longer overwrite each other's session. |
-| XSS | User text (names, notes, menu items) is filled in with `textContent` (or escaped), never parsed as HTML; a note containing `<script>` shows as plain text. |
-| Unguessable order codes | Random codes; the public status lookup reveals no phone number. |
-| Secrets | `SESSION_SECRET`, owner credentials and `STRIPE_SECRET_KEY` come from environment variables; `.env` is in `.gitignore`; `.env.example` documents them. |
-| Production | No stack traces shown to users; the `/dev` check page is disabled when `NODE_ENV=production`. |
+All data lives in JSON files in `data/`, each holding an array of records. The server is the only thing that reads or writes them, through `readJson` / `writeJson` in `src/lib/storage.js` (atomic writes). Money is stored in **cents** (integers) to avoid rounding errors. Real data files are in `.gitignore`; only the starting `menu.json` is committed.
+
+| File | One record | Links |
+|---|---|---|
+| `menu.json` | `id`, `name {en, fr}`, `viName`, `price`, `tag`, `promo {buy, pay}`, `recipe {milk, sugar, ice}`, `ingredients`, `story`, `available`, `soldOut {until}` | — |
+| `users.json` (staff + owner) | `id`, `name`, `email`, `passwordHash`, `pinHash`, `role` (staff / manager / owner), `status` (pending / approved / inactive), `createdAt` | — |
+| `customers.json` (members) | `id`, `name`, `email`, `phone` (unique), `passwordHash`, `promos`, `points`, `createdAt` | — |
+| `orders.json` | `id`, `code` (random), `customerName`, `phone`, `items [{menuItemId, name, quantity, options, unitPriceCents, lineCents}]`, `subtotalCents`, `taxes [{label, cents}]`, `totalCents`, `note`, `pickupTime`, `status` (received … picked_up, cancelled, deleted), `source` (online / counter), `payment`, `createdAt`, `history [{by, at, before, after}]` | `customerId` → customers, `takenBy` → users |
+| `punches.json` | `id`, `type` (in / out), `at` (server time), `correctedBy`, `originalAt` | `userId` → users |
+| `shifts.json` | `id`, `date` (YYYY-MM-DD), `start`, `end` (HH:MM) | `userId` → users |
+| `settings.json`, `home.json`, `stock.json`, `photos.json` | Shop settings, home tiles, stock levels, photo library | — |
+
+Shop identity (name, address, hours, time zone, tax rates) is in `config/shop.json`, so the same code can run another café.
 
 ---
 
-## 5. Testing
+## 5. Security self-review
+
+**Where untrusted input enters:** every request body, URL parameter and query string sent to `/api/...` — order forms (name, phone, note, drink options, quantities, pickup time), sign-up and login forms, the kiosk PIN, manager forms (menu, employees, shifts, settings), uploaded photos, and the return from Stripe (`sessionId`). The browser is treated as untrusted: anything it sends could have been edited in DevTools.
+
+| Concern | How it is handled |
+|---|---|
+| Input validation | Every route validates on the server: required fields, types, lengths, allowed values (e.g. phone = 10 digits, quantity a whole number in range, payment only `cash` / `card`, pickup time today, ≥ 5 min ahead and before closing). Invalid input gets `400` with a message per field. Browser checks are only for convenience. |
+| Cross-site scripting (XSS) | Text typed by users (names, notes, menu text) is put on the page with `textContent` (or escaped), never parsed as HTML. A note of `<script>alert(1)</script>` shows as plain text. |
+| Authorization (per-user access) | `requireLogin` and `requireRole` on every private route. Staff only get their own punches, hours and shifts; asking for another person's returns **403**. Only managers can edit or delete orders, plan shifts or approve staff. Pending staff cannot clock in. Members only see their own orders. |
+| Authentication | Passwords and PINs stored as **bcrypt** hashes. Sessions via `express-session`, cookie `httpOnly`, `sameSite=lax`, `secure` in production. |
+| Guessing orders | Order codes are random, and the public status lookup shows no phone number. |
+| Secrets | `SESSION_SECRET`, owner credentials and `STRIPE_SECRET_KEY` come from environment variables; `.env` is in `.gitignore`. No stack traces in production; the `/dev` page is off when `NODE_ENV=production`. |
+
+**One attack specifically defended against — price tampering.** An attacker opens DevTools and changes a drink's price to $0.01 (or sends a negative quantity) before checking out. The server ignores every price and total sent by the browser: it looks up each drink in `data/menu.json`, checks the quantity and options, and recomputes subtotal, promo, GST/QST and total itself (`src/lib/orders.js`). The stored order and the Stripe charge always use the server's total. This is covered by automated tests.
+
+---
+
+## 6. Testing
 
 - **Automated tests:** 141 tests in 15 files, run with Node's built-in test runner (`npm test`). Each test file uses its own temporary data folder, so real data is never touched. All 141 pass. They cover order pricing and validation, order codes, registration/approval, PIN login, clock in/out, role checks (403s), the queue, CSV exports, shifts, member points and payments.
 - **Manual test cases:** about 90 cases in `docs/test-cases.md`, used against the live Render site.
@@ -105,13 +125,13 @@ About 12,900 lines of HTML, CSS and JavaScript in `src/` and `public/`.
 
 ---
 
-## 6. Deployment
+## 7. Deployment
 
 The app runs on Render at https://brewshift.onrender.com. Build command `npm install`, start command `npm start`, with `NODE_ENV=production`, `SESSION_SECRET` and the `OWNER_*` variables set in the Render dashboard. The owner account is created from those variables at the first start; a one-time `RESET_OWNER` option replaces the owner's PIN and password if they are lost.
 
 ---
 
-## 7. Limitations and future work
+## 8. Limitations and future work
 
 1. **Data does not survive a redeploy on Render's free plan.** Without a paid persistent disk (`DATA_DIR`), JSON files are reset when the service redeploys. A real café would need the disk or a database.
 2. **No Stripe webhook.** A card-paid order is saved when a browser confirms the payment. If the customer closes the tab right after paying, Stripe is paid but no order is saved. Fix: handle `checkout.session.completed` server-side.
@@ -121,21 +141,22 @@ The app runs on Render at https://brewshift.onrender.com. Build command `npm ins
 
 ---
 
-## 8. AI collaboration
+## 9. AI collaboration
 
-I used Claude Code (Anthropic) throughout the project as a tutor and pair programmer. It explained each step in Vietnamese, wrote much of the code from my sketches and instructions, and committed only after I approved each commit. Every use is logged in `docs/project-journal.md` (18 entries). Three representative examples:
+I used Claude Code (Anthropic) throughout the project as a tutor and pair programmer. It explained each step in Vietnamese, wrote much of the code from my sketches and instructions, and committed only after I approved each commit. Every use is logged in `docs/project-journal.md` (18 entries). Four representative examples, including one where the AI's design was wrong and I changed it:
 
 | # | Date | What I asked | What the AI gave me | What I kept, changed or rejected, and why |
 |---|---|---|---|---|
 | 1 | Oct 1 | Turn my proposal and the course brief into requirements and a 4-week plan. | A requirements spec with priorities and a weekly plan. | I kept the plan that was generated but change the timeframe to be more suitable to my pace |
 | 2 | Oct 3 | Build the home page from my hand-drawn sketch, with an L-shaped seasonal tile made of one photo with rounded corners. | CSS Grid layout and JavaScript that computes a rounded L `clip-path` from the grid sizes. | Change the suggested list page format to a grid-box vibe page |
 | 3 | Oct 4 | Turn my canvas sketch into a menu page using drink photos with the backgrounds removed. | A macOS Vision script to cut out the drinks; a page placing them at chosen spots; a phone layout. | Kept the complex grids format on larger screen, but change to simple blocks when reduced to smaller ones |
+| 4 | Oct 4 | Build the staff kiosk from my sketch: a 6-digit employee code entered on the shared counter iPad. | A kiosk page where the six code boxes were normal text inputs, so the code was **typed in** and the iPad's keyboard popped up over the screen. | The AI was wrong to let the PIN be typed in. I changed it so the boxes cannot be typed into: they only display the masked digits, and the code is entered with an on-screen 0–9 keypad. |
 
 **Honest assessment:** The front end is the part in which I would be more confident to implement changes myself, I find it more challenging when it comes to the back end part with more complex and new concepts. After this project, I gain more experience with implementation and software engineering process for later projects.
 
 ---
 
-## 9. Reflection
+## 10. Reflection
 
 - **What went well:** The front-end part of the development process was more understandable and easy to execute.
 - **What was hardest:** The back-end part of the development process started to introduce new concepts so it was harder to keep track with the implementation.
