@@ -1,7 +1,7 @@
 # Brewshift — Final Report
 
 **Course:** SOEN 287 — Web Programming, Fall 2026  
-**Author:** binn1p  
+**Author:** Minh Nhat Tran (GitHub: binn1p), solo project  
 **Repository:** https://github.com/binn1p/Brewshift  
 **Live application:** https://brewshift.onrender.com (health check: `/api/health`)  
 **Development period:** October 1 – October 31, 2026

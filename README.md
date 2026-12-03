@@ -3,6 +3,8 @@
 Online pickup ordering and staff time clock for small cafés. The first deployment is
 **minh**, a café in Montreal. Built for SOEN 287 (Web Programming, Fall 2026).
 
+**Author:** Minh Nhat Tran (GitHub: [binn1p](https://github.com/binn1p)). Solo project, no team members.
+
 ## What it does
 
 - **Customers** browse the menu, build a bag, and order for pickup. Accounts are optional
