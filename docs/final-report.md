@@ -1,9 +1,9 @@
 # Brewshift — Final Report
 
-**Course:** SOEN 287 — Web Programming, Fall 2026
-**Author:** binn1p
-**Repository:** https://github.com/binn1p/Brewshift
-**Live application:** https://brewshift.onrender.com (health check: `/api/health`)
+**Course:** SOEN 287 — Web Programming, Fall 2026  
+**Author:** binn1p  
+**Repository:** https://github.com/binn1p/Brewshift  
+**Live application:** https://brewshift.onrender.com (health check: `/api/health`)  
 **Development period:** October 1 – October 31, 2026
 
 ---
@@ -123,26 +123,24 @@ The app runs on Render at https://brewshift.onrender.com. Build command `npm ins
 
 ## 8. AI collaboration
 
-I used Claude Code (Anthropic) throughout the project as a tutor and pair programmer. It explained each step in Vietnamese, wrote much of the code from my sketches and instructions, and committed only after I approved each commit. Every use is logged in `docs/project-journal.md` (18 entries). Five representative examples:
+I used Claude Code (Anthropic) throughout the project as a tutor and pair programmer. It explained each step in Vietnamese, wrote much of the code from my sketches and instructions, and committed only after I approved each commit. Every use is logged in `docs/project-journal.md` (18 entries). Three representative examples:
 
 | # | Date | What I asked | What the AI gave me | What I kept, changed or rejected, and why |
 |---|---|---|---|---|
-| 1 | Oct 1 | Turn my proposal and the course brief into requirements and a 4-week plan. | A requirements spec with priorities and a weekly plan. | **[YOUR WORDS]** |
-| 2 | Oct 3 | Build the home page from my hand-drawn sketch, with an L-shaped seasonal tile made of one photo with rounded corners. | CSS Grid layout and JavaScript that computes a rounded L `clip-path` from the grid sizes. | **[YOUR WORDS]** |
-| 3 | Oct 4 | Turn my canvas sketch into a menu page using drink photos with the backgrounds removed. | A macOS Vision script to cut out the drinks; a page placing them at chosen spots; a phone layout. | **[YOUR WORDS]** |
-| 4 | Oct 6 | Build staff login (bcrypt, sessions), kiosk PIN, clock in/out and the order queue on the server. | Auth, session and role middleware, kiosk/punch/queue routes, each with automated tests. | **[YOUR WORDS]** |
-| 5 | Oct 6 | Deploy to Render and fix what broke there. | Root causes and fixes for the kiosk message, the session overwrite and the owner-in-roster bug, with tests. | **[YOUR WORDS]** |
+| 1 | Oct 1 | Turn my proposal and the course brief into requirements and a 4-week plan. | A requirements spec with priorities and a weekly plan. | I kept the plan that was generated but change the timeframe to be more suitable to my pace |
+| 2 | Oct 3 | Build the home page from my hand-drawn sketch, with an L-shaped seasonal tile made of one photo with rounded corners. | CSS Grid layout and JavaScript that computes a rounded L `clip-path` from the grid sizes. | Change the suggested list page format to a grid-box vibe page |
+| 3 | Oct 4 | Turn my canvas sketch into a menu page using drink photos with the backgrounds removed. | A macOS Vision script to cut out the drinks; a page placing them at chosen spots; a phone layout. | Kept the complex grids format on larger screen, but change to simple blocks when reduced to smaller ones |
 
-**Honest assessment:** **[YOUR WORDS — 2–3 sentences: which parts you understand well enough to explain or change yourself, and which parts were mostly AI-written and you are still learning.]**
+**Honest assessment:** The front end is the part in which I would be more confident to implement changes myself, I find it more challenging when it comes to the back end part with more complex and new concepts. After this project, I gain more experience with implementation and software engineering process for later projects.
 
 ---
 
 ## 9. Reflection
 
-- **What went well:** **[YOUR WORDS]**
-- **What was hardest:** **[YOUR WORDS]**
-- **What I learned:** **[YOUR WORDS]**
-- **What I would do differently:** **[YOUR WORDS]**
+- **What went well:** The front-end part of the development process was more understandable and easy to execute.
+- **What was hardest:** The back-end part of the development process started to introduce new concepts so it was harder to keep track with the implementation.
+- **What I learned:** The expectation, requirement and development for at least this type of webpage, handling back-end implementation.
+- **What I would do differently:** Setting up a more detailed plan, setting up a more efficient version controls architecture so the development is easier to implement
 
 ---
 
